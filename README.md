@@ -12,6 +12,8 @@ A curated collection of automation scripts, configuration tools, and utilities d
 
 - **[nerd-fonts](./nerd-fonts/)** - Collection of patched programmer fonts with extended glyph support for powerline, devicons, and other terminal enhancements
 
+- **[ms-uninstall](./ms-uninstall/)** - Finds every Microsoft product on a Mac by bundle ID and removes the ones you pick together with their launch agents, daemons, privileged helpers and leftovers, keeping any shared component that an app you kept still needs; `--dry-run` shows the full plan first
+
 - **[mail-reminder](./mail-reminder/)** - AppleScript that counts flagged Apple Mail messages by flag color/category and creates daily Reminders app entries summarizing the counts, ideal for scheduling via `launchd`
 
 ### Development Tools

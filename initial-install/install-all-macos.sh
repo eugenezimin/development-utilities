@@ -26,11 +26,20 @@ REPO_DIR=${SCRIPT_DIR:h}
 MANIFEST="$SCRIPT_DIR/packages.conf"
 DOTFILES="$SCRIPT_DIR/dotfiles"
 ZDOT_TARGET="$HOME/.config/zsh"
+GIT_TARGET="$HOME/.config/git"
+BACKUP_ROOT="$HOME/.local/state/initial-install/backups/$(date +%Y%m%d_%H%M%S)"
 VSCODE_USER="$HOME/Library/Application Support/Code/User"
 VSCODE_CONFIG="$REPO_DIR/vscode-configuration-dark"
 
 # zsh files copied by --snapshot (conf.d/*.zsh is copied as a whole)
 ZSH_FILES=(.zshenv .zprofile .zshrc .zsh_plugins.txt .p10k.zsh plugins.zsh prompt.zsh)
+
+# Toolchain homes outside ~ (same values as dotfiles/zsh/.zshenv); exported so
+# rustup-init, cargo, nvm and npm put their files there
+export CARGO_HOME="$HOME/.local/share/cargo"
+export RUSTUP_HOME="$HOME/.local/share/rustup"
+export NVM_DIR="$HOME/.local/share/nvm"
+export npm_config_cache="$HOME/.cache/npm"
 
 # Tools this script installs for itself; --snapshot doesn't add them to the manifest
 SELF_TOOLS=(gum mas)
@@ -115,14 +124,29 @@ track() {
     fi
 }
 
-# Function to backup an existing file or directory
+# Where a file under ~ is kept in this run's backup folder (same relative path)
+backup_path() {
+    print -r -- "$BACKUP_ROOT/${1#$HOME/}"
+}
+
+# Copy an existing file or directory into the backup folder before it is replaced
 backup_file() {
-    local target=$1
-    if [[ -e "$target" ]]; then
-        local backup="${target}.backup.$(date +%Y%m%d_%H%M%S)"
-        log_warning "Backing up existing $target to $backup"
-        run cp -R "$target" "$backup"
-    fi
+    local target=$1 backup
+    [[ -e "$target" ]] || return 0
+    backup=$(backup_path "$target")
+    log_warning "Backing up existing $target to $backup"
+    run mkdir -p "${backup:h}"
+    run cp -R "$target" "$backup"
+}
+
+# Move a legacy file out of ~ into the backup folder
+retire_file() {
+    local target=$1 backup
+    [[ -e "$target" ]] || return 0
+    backup=$(backup_path "$target")
+    log_warning "Moving legacy $target to $backup"
+    run mkdir -p "${backup:h}"
+    run mv "$target" "$backup"
 }
 
 # ------------------------------------------------------------------
@@ -523,7 +547,9 @@ ask_everything() {
 
 configure_git() {
     log_header "Git"
-    backup_file "$HOME/.gitconfig"
+    backup_file "$GIT_TARGET/config"
+    # git prefers ~/.gitconfig over ~/.config/git/config, so the old file has to go
+    retire_file "$HOME/.gitconfig"
 
     local config="[alias]
 	co = checkout
@@ -535,7 +561,6 @@ configure_git() {
 	cim = commit -m
 	ciam = commit -a -m
 [core]
-	excludesfile = ~/.gitignore
 	editor = micro
 [pull]
 	rebase = false
@@ -549,16 +574,22 @@ configure_git() {
 [mergetool]
 	keepBackup = true"
 
+    run mkdir -p "$GIT_TARGET"
     if (( DRY_RUN )); then
-        echo "  ${YELLOW}[dry-run]${NC} write ~/.gitconfig for $GIT_NAME <$GIT_EMAIL>"
+        echo "  ${YELLOW}[dry-run]${NC} write $GIT_TARGET/config for $GIT_NAME <$GIT_EMAIL>"
     else
-        print -r -- "$config" > "$HOME/.gitconfig"
+        print -r -- "$config" > "$GIT_TARGET/config"
     fi
 
-    if [[ ! -f "$HOME/.gitignore" ]]; then
-        run cp "$DOTFILES/gitignore" "$HOME/.gitignore"
+    # git reads ~/.config/git/ignore by default, so no core.excludesfile is needed
+    if [[ -f "$GIT_TARGET/ignore" ]]; then
+        retire_file "$HOME/.gitignore"
+    elif [[ -f "$HOME/.gitignore" ]]; then
+        run mv "$HOME/.gitignore" "$GIT_TARGET/ignore"
+    else
+        run cp "$DOTFILES/gitignore" "$GIT_TARGET/ignore"
     fi
-    log_success "Git configured"
+    log_success "Git configured in $GIT_TARGET"
 }
 
 install_packages() {
@@ -636,15 +667,31 @@ restore_shell() {
         MANUAL+=("Add API keys and tokens to $ZDOT_TARGET/.zsh_secrets")
     fi
 
-    # conf.d/90-motd.zsh prints the greeting, so silence the built-in "Last login" line
+    # conf.d/90-motd.zsh prints the greeting, so silence the built-in "Last login" line.
+    # login(1) only looks for it in ~, so this one has to stay there.
     [[ -e "$HOME/.hushlogin" ]] || run touch "$HOME/.hushlogin"
 
-    # With ZDOTDIR set, zsh no longer reads these
-    local old
-    for old in "$HOME/.zshrc" "$HOME/.zprofile"; do
-        [[ -e $old ]] && log_warning "$old is now ignored (config lives in $ZDOT_TARGET)"
-    done
+    retire_legacy_zsh_files
     log_success "zsh config restored; antidote builds the plugin bundle on the first new shell"
+}
+
+# With ZDOTDIR set, zsh and Terminal.app keep their files in $ZDOT_TARGET;
+# the copies left in ~ from before are no longer read
+retire_legacy_zsh_files() {
+    local old
+    for old in "$HOME"/(.zshrc|.zprofile|.zlogin|.zlogout|.zsh_sessions|.zcompdump*)(N); do
+        retire_file "$old"
+    done
+
+    if [[ -e "$HOME/.zsh_history" ]]; then
+        if [[ -e "$ZDOT_TARGET/.zsh_history" ]]; then
+            retire_file "$HOME/.zsh_history"
+            MANUAL+=("Old shell history was moved to $(backup_path "$HOME/.zsh_history"); merge it with: cat <that file> $ZDOT_TARGET/.zsh_history > /tmp/h && mv /tmp/h $ZDOT_TARGET/.zsh_history")
+        else
+            log_info "Moving ~/.zsh_history into $ZDOT_TARGET"
+            run mv "$HOME/.zsh_history" "$ZDOT_TARGET/.zsh_history"
+        fi
+    fi
 }
 
 restore_configs() {
@@ -685,10 +732,23 @@ install_toolchains() {
     (( ${#TOOLCHAINS} )) || return 0
     log_header "Dev toolchains"
 
+    # Move toolchains installed before the switch to XDG paths, so they aren't installed twice
+    local old new
+    for old new in "$HOME/.cargo" "$CARGO_HOME" "$HOME/.rustup" "$RUSTUP_HOME" "$HOME/.nvm" "$NVM_DIR"; do
+        [[ -d $old ]] || continue
+        if [[ -e $new ]]; then
+            MANUAL+=("$old is left over from an older setup ($new is in use); delete it when you're sure")
+        else
+            log_info "Moving $old to $new"
+            run mkdir -p "${new:h}"
+            run mv "$old" "$new"
+        fi
+    done
+    [[ -d "$HOME/.npm" ]] && MANUAL+=("~/.npm is only a cache; npm now uses $npm_config_cache, so rm -rf ~/.npm")
+
     if (( ${TOOLCHAINS[(Ie)node]} )); then
         log_info "Installing Node via nvm..."
         track "Node 20 + 24 (nvm)" zsh -c '
-            export NVM_DIR="$HOME/.nvm"
             mkdir -p "$NVM_DIR"
             source "$(brew --prefix nvm)/nvm.sh"
             nvm install 24 && nvm install 20 && nvm alias default 20 &&
@@ -696,14 +756,15 @@ install_toolchains() {
     fi
 
     if (( ${TOOLCHAINS[(Ie)rust]} )); then
-        if [[ -x "$HOME/.cargo/bin/rustup" ]]; then
+        if [[ -x "$CARGO_HOME/bin/rustup" ]]; then
             log_info "rustup already installed"
         else
             log_info "Installing Rust via rustup..."
-            # --no-modify-path: the restored .zshenv already sources ~/.cargo/env
+            # CARGO_HOME/RUSTUP_HOME are exported above, so rustup installs outside ~.
+            # --no-modify-path: the restored .zshenv already puts $CARGO_HOME/bin on PATH
             track "rustup" /bin/bash -c "curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh -s -- -y --no-modify-path"
         fi
-        track "cargo-deny + cargo-nextest" "$HOME/.cargo/bin/cargo" install --locked cargo-deny cargo-nextest
+        track "cargo-deny + cargo-nextest" "$CARGO_HOME/bin/cargo" install --locked cargo-deny cargo-nextest
     fi
 
     if (( ${TOOLCHAINS[(Ie)java]} )); then
@@ -767,7 +828,11 @@ snapshot() {
     (( ${#fresh} )) && run cp "${fresh[@]}" "$DOTFILES/zsh/conf.d/"
     [[ -f "$HOME/.zshenv" ]] && run cp "$HOME/.zshenv" "$DOTFILES/zshenv"
     [[ -f "$HOME/.config/starship.toml" ]] && run cp "$HOME/.config/starship.toml" "$DOTFILES/starship.toml"
-    [[ -f "$HOME/.gitignore" ]] && run cp "$HOME/.gitignore" "$DOTFILES/gitignore"
+    if [[ -f "$GIT_TARGET/ignore" ]]; then
+        run cp "$GIT_TARGET/ignore" "$DOTFILES/gitignore"
+    elif [[ -f "$HOME/.gitignore" ]]; then
+        run cp "$HOME/.gitignore" "$DOTFILES/gitignore"
+    fi
 
     if command_exists code; then
         log_info "Saving VS Code extension list..."

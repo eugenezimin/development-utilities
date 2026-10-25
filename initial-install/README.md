@@ -27,7 +27,8 @@ The restored shell opens every terminal with a one-table system summary and a st
 ✅ **Pick what you want** - Checklists for every step and every app category; untick anything you don't need  
 ✅ **Questions first** - All choices are made up front, then the install runs unattended  
 ✅ **Safe to re-run** - Already-installed apps are detected (including apps installed by hand) and skipped  
-✅ **Automatic Backups** - Existing configs are copied to `*.backup.YYYYmmdd_HHMMSS` before being replaced  
+✅ **Automatic Backups** - Existing configs are copied to `~/.local/state/initial-install/backups/YYYYmmdd_HHMMSS/` before being replaced  
+✅ **Tidy home folder** - Config, toolchains and caches go under `~/.config`, `~/.local` and `~/.cache`; leftovers from older setups are moved out of `~`  
 ✅ **Keeps going on failure** - A failed package is recorded and shown in the summary instead of aborting the run  
 ✅ **Dry run** - `--dry-run` prints every command without changing anything  
 ✅ **Snapshot** - `--snapshot` refreshes the repo copy of the config and app list from the current Mac  
@@ -94,13 +95,13 @@ cd ~/Developer/development-utilities/initial-install
 
    | Step | What it does |
    |---|---|
-   | `git` | Writes `~/.gitconfig` (aliases below) with your name/email, adds `~/.gitignore` if missing |
-   | `shell` | Restores the zsh config from `dotfiles/` (antidote, starship, greeting) and creates `~/.hushlogin` |
+   | `git` | Writes `~/.config/git/config` (aliases below) with your name/email, adds `~/.config/git/ignore` if missing. An old `~/.gitconfig` is moved to the backups (git would let it override the new file); an old `~/.gitignore` becomes the new ignore file |
+   | `shell` | Restores the zsh config from `dotfiles/` (antidote, starship, greeting) and creates `~/.hushlogin`. Moves leftovers from before `ZDOTDIR` (`~/.zshrc`, `~/.zprofile`, `~/.zsh_sessions`, `~/.zcompdump*`, `~/.zsh_history`) out of `~` |
    | `apps` | Homebrew formulae and casks, one checklist per category |
    | `appstore` | App Store apps via `mas` |
    | `fonts` | Nerd Font casks and the fonts in [`../nerd-fonts`](../nerd-fonts) |
    | `configs` | VS Code settings, keybindings and extensions from [`../vscode-configuration-dark`](../vscode-configuration-dark); iTerm2 prefs from [`../iterm2-config`](../iterm2-config) |
-   | `toolchains` | Node 20 + 24 via nvm (with pnpm and serverless@3), Rust via rustup (with cargo-deny and cargo-nextest), Oracle JDK 25 reminder |
+   | `toolchains` | Node 20 + 24 via nvm (with pnpm and serverless@3), Rust via rustup (with cargo-deny and cargo-nextest), Oracle JDK 25 reminder. Installs into `~/.local/share/{nvm,cargo,rustup}` and moves an existing `~/.nvm`, `~/.cargo` or `~/.rustup` there |
    | `mail` | Runs [`../mail-reminder/install.sh`](../mail-reminder) |
 
 4. **Git identity** - name and email, prefilled from your current global Git config
@@ -118,9 +119,9 @@ initial-install/
 └── dotfiles/
     ├── zshenv                  # → ~/.zshenv (sets ZDOTDIR=~/.config/zsh)
     ├── starship.toml           # → ~/.config/starship.toml (prompt)
-    ├── gitignore               # → ~/.gitignore (only if missing)
+    ├── gitignore               # → ~/.config/git/ignore (only if missing)
     └── zsh/                    # → ~/.config/zsh
-        ├── .zshenv             # every zsh: EDITOR, cargo and ~/.local/bin env
+        ├── .zshenv             # every zsh: EDITOR, toolchain homes, HISTFILE, PATH for cargo and ~/.local/bin
         ├── .zprofile           # login shells: Homebrew, OrbStack, PATH order
         ├── .zshrc              # interactive shells: loads everything below
         ├── .zsh_plugins.txt    # antidote plugin list
@@ -178,7 +179,7 @@ After changing your shell config or installing new apps, run:
 git diff
 ```
 
-This copies `~/.config/zsh`, `~/.zshenv`, `~/.config/starship.toml` and `~/.gitignore` into `dotfiles/`, saves the VS Code extension list, and appends any installed packages missing from `packages.conf` under `Uncategorized` (move them into a proper category). It warns if anything that looks like a secret ended up in `dotfiles/`.
+This copies `~/.config/zsh`, `~/.zshenv`, `~/.config/starship.toml` and `~/.config/git/ignore` into `dotfiles/`, saves the VS Code extension list, and appends any installed packages missing from `packages.conf` under `Uncategorized` (move them into a proper category). It warns if anything that looks like a secret ended up in `dotfiles/`.
 
 A typical round trip:
 
@@ -199,7 +200,7 @@ The zsh config lives in `~/.config/zsh` (`ZDOTDIR`), loaded by `~/.zshenv`.
 | # | File | Runs for | What it does |
 |---|---|---|---|
 | 1 | `~/.zshenv` | every zsh | Sets `ZDOTDIR=~/.config/zsh` and sources the one there |
-| 2 | `.zshenv` | every zsh | `EDITOR=micro`, cargo and `~/.local/bin` environments. Kept fast and silent |
+| 2 | `.zshenv` | every zsh | `EDITOR=micro`, `CARGO_HOME`/`RUSTUP_HOME`/`NVM_DIR` under `~/.local/share`, npm cache in `~/.cache/npm`, `HISTFILE` in `ZDOTDIR`, cargo and `~/.local/bin` on `PATH`. Kept fast and silent |
 | 3 | `.zprofile` | login shells | `brew shellenv`, OrbStack tools, keeps `~/.local/bin` first in `PATH` |
 | 4 | `.zshrc` | interactive shells | Picks the prompt engine (`ZSH_PROMPT`), then loads 5–8 |
 | 5 | `.zsh_secrets` | interactive shells | Your API keys and overrides (chmod 600, never copied into the repo) |
@@ -207,7 +208,7 @@ The zsh config lives in `~/.config/zsh` (`ZDOTDIR`), loaded by `~/.zshenv`.
 | 7 | `conf.d/*.zsh` | interactive shells | Personal config, in file-name order |
 | 8 | `prompt.zsh` | interactive shells | Starts starship (default) or Powerlevel10k |
 
-Restoring copies files over the existing directory, so history, sessions and `.zsh_secrets` are kept. A previous `~/.zshrc` is no longer read once `ZDOTDIR` is set.
+Restoring copies files over the existing directory, so history, sessions and `.zsh_secrets` are kept. A previous `~/.zshrc` is no longer read once `ZDOTDIR` is set, so it is moved to the backups. Only `~/.zshenv` and `~/.hushlogin` have to stay in `~`: zsh and `login` don't look for them anywhere else.
 
 ### Plugins
 
@@ -430,14 +431,13 @@ To switch to Powerlevel10k permanently, change `: ${ZSH_PROMPT:=starship}` to `p
 
 ### Additional Git Settings
 
-- `core.excludesfile = ~/.gitignore`
 - `core.editor = micro`
 - `pull.rebase = false`
 - `commit.gpgsign = false`
 - `init.defaultBranch = main`
 - `mergetool.keepBackup = true`
 
-Name and email default to your current global Git identity.
+Name and email default to your current global Git identity. The global ignore file is `~/.config/git/ignore`, which git reads without a `core.excludesfile` setting.
 
 ## Troubleshooting
 
@@ -471,11 +471,11 @@ The last IP lookup failed (for example offline) and the failure is cached for `M
 ## Backup Recovery
 
 ```bash
-# List backups
-ls -d ~/.gitconfig.backup.* ~/.zshenv.backup.* ~/.config/zsh.backup.* ~/.config/starship.toml.backup.*
+# Each run gets its own folder; files keep their path relative to ~
+ls -A ~/.local/state/initial-install/backups/*
 
 # Restore one, e.g. the zsh config
-rm -rf ~/.config/zsh && cp -R ~/.config/zsh.backup.YYYYmmdd_HHMMSS ~/.config/zsh
+rm -rf ~/.config/zsh && cp -R ~/.local/state/initial-install/backups/YYYYmmdd_HHMMSS/.config/zsh ~/.config/zsh
 ```
 
 ## Not Covered
