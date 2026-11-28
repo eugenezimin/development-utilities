@@ -1,0 +1,169 @@
+{
+  "defaultVertexStyle": {
+    "fontFamily": "Charlie Text",
+    "fontSize": "11",
+    "fillColor": "#FFFFFF",
+    "strokeColor": "#4076CF",
+    "strokeWidth": "0.75",
+    "rounded": "1",
+    "fontColor": "#212936",
+    "absoluteArcSize": "1"
+  },
+  "defaultEdgeStyle": {
+    "fontFamily": "Charlie Text",
+    "fontSize": "11",
+    "edgeStyle": "orthogonalEdgeStyle",
+    "rounded": "1",
+    "jettySize": "auto",
+    "orthogonalLoop": "1",
+    "fillColor": "#FFFFFF",
+    "strokeColor": "#4D5562",
+    "strokeWidth": "0.5",
+    "endSize": "3",
+    "startSize": "3",
+    "fontColor": "#4D5562"
+  },
+  "defaultGridEnabled": true,
+  "defaultPageVisible": true,
+  "defaultAdaptiveColors": "simple",
+  "customColorSchemes": [
+    [
+      {
+        "fill": "#F9EFE2",
+        "stroke": "#9E6E25",
+        "font": "#7E5416"
+      },
+      {
+        "fill": "#F3EFF8",
+        "stroke": "#8866C1",
+        "font": "#6C48A9"
+      },
+      {
+        "fill": "#E1F4F6",
+        "stroke": "#21838E",
+        "font": "#146670"
+      },
+      {
+        "fill": "#FAEDEC",
+        "stroke": "#D2554E",
+        "font": "#AC2D26"
+      },
+      {
+        "fill": "#EAF1FB",
+        "stroke": "#4076CF",
+        "font": "#2F5BA5"
+      },
+      {
+        "fill": "#E9F6EF",
+        "stroke": "#3F8862",
+        "font": "#3F8862"
+      },
+      {
+        "fill": "#4076CF",
+        "stroke": "#4076CF",
+        "font": "#FFFFFF"
+      },
+      {
+        "fill": "#394150",
+        "stroke": "#394150",
+        "font": "#FFFFFF"
+      },
+      {
+        "fill": "#F9FAFB",
+        "stroke": "#9DA3AE",
+        "font": "#4D5562"
+      },
+      {
+        "fill": "#F3F4F6",
+        "stroke": "none",
+        "font": "#4D5562"
+      },
+      {
+        "fill": "#FAEDEC",
+        "stroke": "none",
+        "font": "#D2554E"
+      },
+      {
+        "fill": "#FFFFFF",
+        "stroke": "#D2D5DA",
+        "font": "#4D5562"
+      }
+    ],
+    [
+      {
+        "fill": "#F5E6E8",
+        "stroke": "#A37A81"
+      },
+      {
+        "fill": "#F5ECE1",
+        "stroke": "#B89B74"
+      },
+      {
+        "fill": "#F5F3E1",
+        "stroke": "#A8A36F"
+      },
+      {
+        "fill": "#E6F4EA",
+        "stroke": "#7CA685"
+      },
+      {
+        "fill": "#E8F0F5",
+        "stroke": "#7F9CB0"
+      },
+      {
+        "fill": "#EDE7F5",
+        "stroke": "#9482A8"
+      },
+      {
+        "fill": "#a2798f",
+        "stroke": "#5C3D4E"
+      },
+      {
+        "fill": "#8caba8",
+        "stroke": "#486663"
+      },
+      {
+        "fill": "#EDF2F7",
+        "stroke": "#1A202C"
+      },
+      {
+        "fill": "#EBF8FF",
+        "stroke": "#2B6CB0"
+      },
+      {
+        "fill": "#E6FFFA",
+        "stroke": "#234E52"
+      },
+      {
+        "fill": "#FFF5F5",
+        "stroke": "#9B2C2C"
+      }
+    ]
+  ],
+  "presetColors": [
+    "FFFFFF",
+    "F9FAFB",
+    "F3F4F6",
+    "D2D5DA",
+    "9DA3AE",
+    "6C727F",
+    "4D5562",
+    "394150",
+    "212936",
+    "FAEDEC",
+    "D2554E",
+    "A33A34",
+    "EAF1FB",
+    "BCD0F1",
+    "7FA3E1",
+    "4076CF",
+    "2F5BA5",
+    "1F3F78",
+    "E9F6EF",
+    "B5DCC7",
+    "6FAA8A",
+    "3F8862",
+    "2C6447",
+    "F6D3D0"
+  ]
+}
