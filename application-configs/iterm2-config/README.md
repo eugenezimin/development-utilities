@@ -1,70 +1,37 @@
 # iTerm2 Configuration
 
-### Make iTerm nice
+This folder holds a complete iTerm2 preferences set built around a single hotkey window, together with an exported copy of that profile and two screenshots.
 
-This repository contains configuration file for iTerm2 to create the view like on the screenshot below.
-![iTerm 2 view](iterm2-view.png)
-There are some pre-requisites should be satisfied first:
-- install [iTerm 2](https://iterm2.com/downloads.html)
-- install [Oh-My-Zsh](https://ohmyz.sh/#install)
-- install [Google Mono Sans Nerd Font](https://github.com/eugenezimin/google-mono-sans-nerd) or any other [nerd font](https://www.nerdfonts.com/font-downloads) you like
-- install [Powerlevel10k](https://github.com/romkatv/powerlevel10k) and use it as the main theme in your `.zshrc` file
-- install [LS Deluxe](https://github.com/lsd-rs/lsd)
+![iTerm2 view](iterm2-view.png)
 
-Optional tools:
-- install [micro](https://micro-editor.github.io/) instead of `nano` or `vim`
-- install [podman] instead of `docker`
+## What's included
 
-Add some changes into your configurational file `.zshrc`:
-```shell
-# Which plugins would you like to load?
-# Standard plugins can be found in $ZSH/plugins/
-# Custom plugins may be added to $ZSH_CUSTOM/plugins/
-# Example format: plugins=(rails git textmate ruby lighthouse)
-# Add wisely, as too many plugins slow down shell startup.
-plugins=(
-    colored-man-pages
-    colorize
-    git
-    zsh-syntax-highlighting
-    jsontools
-    macos
-)
-```
+| File | Purpose |
+|---|---|
+| [com.googlecode.iterm2.plist](./com.googlecode.iterm2.plist) | Full iTerm2 preferences, which iTerm2 reads when "Load settings from a custom folder or URL" points at this folder |
+| [Hotkey Window.json](./Hotkey%20Window.json) | The same profile exported on its own, for importing into an existing iTerm2 setup |
+| [iterm2-config.png](./iterm2-config.png) | Screenshot of the custom-folder setting |
+| [iterm2-view.png](./iterm2-view.png) | Screenshot of the resulting terminal |
 
-in case you would like to colorize the `cat` output, you can add following configuration (but read about additional dependencies, like [`chroma`](https://github.com/alecthomas/chroma)):
-```shell
-ZSH_COLORIZE_TOOL="chroma"
-ZSH_COLORIZE_STYLE="colorful"
-ZSH_COLORIZE_CHROMA_FORMATTER="terminal16m"
-ZSH_COLORIZE_STYLE="base16-snazzy"
-```
+The preferences define one profile, "Hotkey Window", which is also the default profile. It opens a 180 by 50 window on Ctrl+` (modifier flags `262144`, key code `50`), uses Google Sans Mono Nerd Regular at 15 pt, and keeps separate color sets for light and dark mode, a slightly transparent blurred background, unlimited scrollback, and a status bar showing the working directory, git branch, CPU, memory, network, and battery. Because iTerm2 is set to open no windows at startup, the hotkey is the usual way to bring the terminal up. The plist also carries a collection of custom color presets, among them Bluloco Dark and Bluloco Light.
 
-and finally add some aliases:
-```shell
-alias zshconfig="micro ~/.zshrc"
-alias ohmyzsh="micro ~/.oh-my-zsh"
-alias nano="micro"
-alias docker="podman"
-alias pd="podman"
-alias ll='lsd -l --group-dirs=first'
-alias la='lsd -l -A --group-dirs=first'
-alias cat=cat
-alias less=less
-```
+## Requirements
 
-or apply the settings manually using the steps above.
+- [iTerm2](https://iterm2.com/downloads.html)
+- The Google Sans Mono Nerd font from [nerd-fonts/Google Mono Sans Nerd](../../nerd-fonts/Google%20Mono%20Sans%20Nerd/), installed system-wide
 
-### Read configuration into iTerm
+## Installation
 
-Simply do like it is shown on the picture:
-![Restore Configuration](iterm2-config.png)
+The simplest route is the `configs` step of [initial-install](../../initial-install/), which sets `PrefsCustomFolder` to `<repo>/application-configs/iterm2-config` and `LoadPrefsFromCustomFolder` to `true`, after which iTerm2 only needs a restart. To do the same by hand, follow these steps.
 
-There is also another way to keep it updated in case you would like to use Git or another remote repository to store your configs.
-```shell
-# Specify the preferences directory
-defaults write com.googlecode.iterm2 PrefsCustomFolder -string "~/Desktop/iTerm/settings"
+1. Open iTerm2 Settings > General > Settings.
+2. Enable "Load settings from a custom folder or URL" and point it at this folder.
+3. Restart iTerm2.
 
-# Tell iTerm2 to use the custom preferences in the directory
-defaults write com.googlecode.iterm2 LoadPrefsFromCustomFolder -bool true
-```
+![Load settings from a custom folder](iterm2-config.png)
+
+To add only the profile to an existing setup instead, use Settings > Profiles > Other Actions > Import JSON Profiles and choose [Hotkey Window.json](./Hotkey%20Window.json).
+
+## Notes
+
+This folder configures the terminal only. The shell itself, with its prompt and plugins, is set up by [initial-install](../../initial-install/) through antidote and starship, and since `iterm2-view.png` was captured with an earlier shell setup, the prompt on a fresh machine may look different from the screenshot. The screenshot `iterm2-config.png` also comes from an older iTerm2 release, where the setting was called "Load preferences from a custom folder or URL" and lived under a Preferences tab.
