@@ -1,87 +1,37 @@
 # ICS Calendar Event Filter
 
-A Python script to filter calendar events from ICS files based on a cutoff date. Remove old events and keep only future events in your calendar files. Useful when you don't want to import the whole calendar, but need to leave the only last month(-s) events.
-
-This project came from the Apple Calendar limitations, as Apple doesn't allow to store more than 50,000 events in one calendar on iCloud, thus many things become broken, like syncing, ability to add new events, etc.
-
-## Author
-
-Eugene Zimin
-
-## Features
-
-- ✅ Filter ICS calendar files by date
-- ✅ Interactive command-line interface
-- ✅ Handles file paths with spaces
-- ✅ Supports multiple date formats
-- ✅ Preserves calendar metadata and timezone information
-- ✅ Provides helpful output filename suggestions
-- ✅ Shows statistics of removed and kept events
+`calendar-cleaner.py` copies an ICS calendar file while dropping every event that starts before a chosen date, so that only recent and upcoming events are imported somewhere else. It was written because iCloud refuses to hold more than 50,000 events in one calendar, and a calendar past that limit stops syncing and stops accepting new events, which makes it easier to import a trimmed copy than the whole history.
 
 ## Requirements
 
-- Python 3.6 or higher
-- No external dependencies (uses only standard library)
-
-## Installation
-
-1. Download the `filter_calendar.py` script
-2. Make it executable (optional):
-   ```bash
-   chmod +x filter_calendar.py
-   ```
+The script needs Python 3.6 or later and uses only the standard library.
 
 ## Usage
 
-Run the script:
+The script takes no command-line arguments and asks for everything interactively.
 
 ```bash
-python3 filter_calendar.py
+python3 calendar-cleaner.py
 ```
 
-The script will prompt you for three inputs:
+It first asks for the input file. Surrounding quotes are removed, so a path pasted with quotes around it works, `~` is expanded, and a relative path is resolved against the current directory.
 
-### 1. Input Calendar File Path
+It then prints three suggested output names based on the input name (`<name>_filtered.ics`, `<name>_cleaned.ics` and `<name>_new.ics`) and asks for the output path. Pressing Enter accepts `<name>_filtered.ics`, while anything typed is taken as a file name, so typing `2` produces a file called `2` rather than selecting the second suggestion. The output is always placed relative to the input file's folder, which means a relative name lands next to the input file and only an absolute path puts it elsewhere. A `~` in the output path is not expanded. An existing file at that path is overwritten without asking.
 
-Enter the path to your ICS calendar file. The script handles:
-- Paths with spaces
-- Paths with quotes
-- Home directory shortcut (`~`)
-- Relative paths
+Finally it asks for the cutoff date and tries the formats below in order, keeping the first one that parses.
 
-**Examples:**
-```
-/Users/username/Desktop/calendar.ics
-~/Desktop/calendar.ics
-"~/Desktop/folder with spaces/calendar.ics"
-```
+| Order | Format | Example | Meaning of the example |
+|---|---|---|---|
+| 1 | `YYYY-MM-DD` | `2025-11-01` | 1 November 2025 |
+| 2 | `YYYY/MM/DD` | `2025/11/01` | 1 November 2025 |
+| 3 | `DD-MM-YYYY` | `01-11-2025` | 1 November 2025 |
+| 4 | `DD/MM/YYYY` | `01/11/2025` | 1 November 2025 |
+| 5 | `MM-DD-YYYY` | `11-25-2025` | 25 November 2025 |
+| 6 | `MM/DD/YYYY` | `11/25/2025` | 25 November 2025 |
 
-### 2. Output Calendar File Path
+Because the day-first formats are tried before the month-first ones, an ambiguous date is always read as day first, so `11-01-2025` means 11 January 2025. The month-first formats apply only when the first number is above 12. The cutoff is midnight at the start of that day.
 
-You can either:
-- Press Enter to use the suggested filename (same directory as input)
-- Enter a custom filename
-- Enter a full path
-
-**Suggested options:**
-1. `filename_filtered.ics` (default)
-2. `filename_cleaned.ics`
-3. `filename_new.ics`
-4. Custom name
-
-### 3. Cutoff Date
-
-Enter the date before which all events will be removed.
-
-**Supported formats:**
-- `YYYY-MM-DD` (e.g., `2025-11-01`)
-- `YYYY/MM/DD` (e.g., `2025/11/01`)
-- `DD-MM-YYYY` (e.g., `01-11-2025`)
-- `DD/MM/YYYY` (e.g., `01/11/2025`)
-- `MM-DD-YYYY` (e.g., `11-01-2025`)
-- `MM/DD/YYYY` (e.g., `11/01/2025`)
-
-## Example Session
+A typical session looks like this.
 
 ```
 ============================================================
@@ -119,68 +69,24 @@ Events removed: 455
 Output written to: /Users/username/Desktop/green_filtered.ics
 ```
 
-## How It Works
+The script exits with status 1 when the input path is empty, when the date cannot be parsed, or when the input file does not exist. The last check happens only after all three questions have been answered.
 
-1. **Parses the ICS file** - Reads and identifies all VEVENT blocks
-2. **Extracts event dates** - Finds the DTSTART field for each event
-3. **Filters events** - Keeps only events on or after the cutoff date
-4. **Preserves structure** - Maintains all calendar metadata, timezones, and formatting
-5. **Writes output** - Creates a new filtered ICS file
+## How it works
 
-## Supported Event Date Formats
+The script reads the file line by line and collects everything between a `BEGIN:VEVENT` line and the matching `END:VEVENT` line as one event. For each event it reads the first `DTSTART` property, parses its value as `20250826T150000`, `20250826T150000Z` or `20250826`, and keeps the event when that start is on or after the cutoff. All lines outside events, such as the calendar header, `VTIMEZONE` blocks and `VTODO` entries, are copied unchanged, and the counts of kept and removed events are printed at the end.
 
-The script automatically handles various ICS date/time formats:
-- `20250826T150000` (date with time)
-- `20250826T150000Z` (UTC time)
-- `20250826` (date only)
-- Timezone-aware dates (e.g., `TZID=Europe/Moscow:20250826T150000`)
+## Notes
 
-## Error Handling
+The script decides by start date alone and ignores time zones. Any `TZID` parameter is discarded and a trailing `Z` is not treated as UTC, so every start time is compared as if it were local wall-clock time, and an event within a few hours of the cutoff in another zone can land on the wrong side of it.
 
-The script handles common errors gracefully:
-- ❌ File not found
-- ❌ Invalid date format
-- ❌ Empty file path
-- ❌ Malformed ICS files
+Recurrence rules are not expanded. A recurring event whose first occurrence is before the cutoff is removed together with all of its future occurrences, even when the series is still running, while modified single occurrences of that series that fall after the cutoff are kept on their own.
 
-## Technical Details
+An event is kept when its `DTSTART` is missing or cannot be parsed, so nothing is dropped by accident because of an unexpected format.
 
-### What Gets Preserved
-- Calendar properties (VCALENDAR)
-- Timezone definitions (VTIMEZONE)
-- Calendar metadata (PRODID, VERSION, etc.)
-- Event alarms (VALARM)
-- Event attendees and organizers
-- Event descriptions and locations
+The `BEGIN:VEVENT` and `END:VEVENT` lines must match exactly. An event that is never closed is dropped together with every line up to the next `BEGIN:VEVENT`, and when it is the last event in the file this swallows the rest of the file, including the closing `END:VCALENDAR`.
 
-### What Gets Filtered
-- Only VEVENT blocks are evaluated
-- Events are kept if:
-  - DTSTART is on or after the cutoff date
-  - DTSTART is missing (to preserve events without dates)
-
-## Use Cases
-
-- 📅 Clean up old calendar events
-- 🗂️ Archive only future events
-- 📤 Export upcoming events only
-- 🧹 Reduce calendar file size
-- 🔄 Migrate calendars between systems
-
-## Limitations
-
-- The script filters based on DTSTART (start date) only
-- Recurring events are evaluated based on their base DTSTART
-- Does not modify RRULE (recurrence rules)
+Every line is written back with LF line endings, even when the input used CRLF.
 
 ## License
 
-Free to use and modify.
-
-## Support
-
-For issues or questions, please contact the author or check the script's inline documentation.
-
-## Version History
-
-- **v1.0** - Initial release with interactive interface and multi-format date support
+MIT, see the repository [LICENSE](../LICENSE).
