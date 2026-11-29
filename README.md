@@ -33,6 +33,7 @@ These four folders live under [application-configs](./application-configs/).
 | [git-cleaner](./git-cleaner/) | Deletes a file, such as a leaked `.env`, from the entire history of a Git repository with BFG Repo-Cleaner and then compacts the repository |
 | [git-mirror](./git-mirror/) | Clones a repository with every branch and its full history and turns the mirror into a working copy |
 | [ip-parser](./ip-parser/) | Extracts IPv4 addresses from logs, looks each one up in WHOIS, optionally filters by country, and prints a Markdown report grouped into /24 subnets |
+| [screen-sharing-resolution](./screen-sharing-resolution/) | Switches the virtual display of a High Performance Screen Sharing or Remote Desktop session from the default 1920×1080 to a larger mode such as 2880×1620, by hand or automatically on every connection through a LaunchAgent on the remote Mac |
 | [telegram-exporter](./telegram-exporter/) | Saves your whole Telegram history, including chats, contacts and media, through the official API and renders it into browsable web pages and Markdown transcripts, with resumable incremental runs |
 
 ## Getting started
@@ -46,7 +47,7 @@ cd development-utilities
 
 ## Requirements
 
-Everything here targets macOS, and the shell scripts run in the zsh or bash that ships with it. A few tools need more than that. calendar-cleaner needs Python 3.6 or newer, telegram-exporter needs Python 3.11 or newer and your own Telegram API key, git-cleaner needs Java 11 or newer, the Draw.io configs need [Draw.io Desktop](https://github.com/jgraph/drawio-desktop/releases), and initial-install installs Homebrew, gum and mas on its own when they are missing. The README in each folder lists the exact prerequisites.
+Everything here targets macOS, and the shell scripts run in the zsh or bash that ships with it. A few tools need more than that. calendar-cleaner needs Python 3.6 or newer, telegram-exporter needs Python 3.11 or newer and your own Telegram API key, git-cleaner needs Java 11 or newer, screen-sharing-resolution needs Apple silicon on both Macs and the Xcode Command Line Tools on the remote one, the Draw.io configs need [Draw.io Desktop](https://github.com/jgraph/drawio-desktop/releases), and initial-install installs Homebrew, gum and mas on its own when they are missing. The README in each folder lists the exact prerequisites.
 
 ## License
 
