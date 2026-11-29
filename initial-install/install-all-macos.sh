@@ -29,7 +29,7 @@ ZDOT_TARGET="$HOME/.config/zsh"
 GIT_TARGET="$HOME/.config/git"
 BACKUP_ROOT="$HOME/.local/state/initial-install/backups/$(date +%Y%m%d_%H%M%S)"
 VSCODE_USER="$HOME/Library/Application Support/Code/User"
-VSCODE_CONFIG="$REPO_DIR/vscode-configuration-dark"
+VSCODE_CONFIG="$REPO_DIR/application-configs/vscode-configuration-dark"
 
 # zsh files copied by --snapshot (conf.d/*.zsh is copied as a whole)
 ZSH_FILES=(.zshenv .zprofile .zshrc .zsh_plugins.txt .p10k.zsh plugins.zsh prompt.zsh)
@@ -469,7 +469,7 @@ choose_fonts() {
 choose_configs() {
     local -a labels=(
         "vscode — VS Code settings + keybindings + extensions"
-        "iterm2 — iTerm2 preferences loaded from iterm2-config/"
+        "iterm2 — iTerm2 preferences loaded from application-configs/iterm2-config/"
     )
     local -a chosen
     chosen=(${(f)"$(pick "Which app configs should be restored?" "${(j:,:)labels}" "${labels[@]}")"})
@@ -721,10 +721,10 @@ restore_configs() {
     fi
 
     if (( ${VSCODE_TODO[(Ie)iterm2]} )); then
-        log_info "Pointing iTerm2 at $REPO_DIR/iterm2-config..."
-        track "iTerm2 preferences" defaults write com.googlecode.iterm2 PrefsCustomFolder -string "$REPO_DIR/iterm2-config"
+        log_info "Pointing iTerm2 at $REPO_DIR/application-configs/iterm2-config..."
+        track "iTerm2 preferences" defaults write com.googlecode.iterm2 PrefsCustomFolder -string "$REPO_DIR/application-configs/iterm2-config"
         run defaults write com.googlecode.iterm2 LoadPrefsFromCustomFolder -bool true
-        MANUAL+=("Restart iTerm2 to load its preferences from iterm2-config/")
+        MANUAL+=("Restart iTerm2 to load its preferences from application-configs/iterm2-config/")
     fi
 }
 
