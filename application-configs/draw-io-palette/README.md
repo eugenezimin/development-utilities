@@ -1,80 +1,36 @@
-# Draw.io Custom Configuration Guide (Desktop Version)
+# Draw.io Evolution Palette
 
-This guide provides step-by-step instructions on how to apply a global configuration to the **Draw.io Desktop Application**. Applying this configuration will set your customized default shape and line styles, overwrite the default color picker with your de-neonized custom palette, and populate the color chooser with optimized preset swatches.
+This folder holds the "evolution" style for the Draw.io desktop editor, which consists of a global configuration that sets default shape and connector styles together with the color picker swatches, and a shape library of ready-made blocks drawn in the same colors.
 
-## Step-by-Step Installation Instructions
+## What's included
 
-### Step 1: Open the Advanced Configuration Menu
-1. Launch the **Draw.io Desktop** application on your computer.
-2. Create a new diagram or open an existing file to access the main layout workspace.
-3. In the top application menu bar, click on **Extras** and select **Configuration...** from the dropdown menu.
+Everything lives in [drawio-evolution-palette](./drawio-evolution-palette/).
 
-### Step 2: Paste the Configuration JSON
-1. A dialog window titled **Configuration** will appear with a text input area.
-2. Clear any existing code inside that text box.
-3. Copy the entire JSON code block provided in the section below.
-4. Paste the copied JSON directly into the Draw.io configuration text area.
-5. Click the **Apply** button at the bottom right of the dialog window.
+| File | Purpose |
+|---|---|
+| [drawio-configuration.json](./drawio-evolution-palette/drawio-configuration.json) | Global configuration with default vertex and edge styles, two custom color schemes and 24 preset colors |
+| [evolution-style.xml](./drawio-evolution-palette/evolution-style.xml) | Shape library (`<mxlibrary>`) with 25 styled shapes |
+| [palette-preview.drawio](./drawio-evolution-palette/palette-preview.drawio) | Diagram that lays out every library shape next to its name |
 
-### Step 3: Restart the Application (Critical)
-Draw.io Desktop loads global configuration settings, default shape behaviors, and custom palette grids into memory *only during initialization*. 
-1. Close the Draw.io Desktop application completely.
-2. Re-open Draw.io Desktop. 
-3. Select any shape or connector line—your default styles, de-neonized custom schemes, and cohesive preset color matrix will now be fully active.
+The configuration draws new shapes with a white fill, a `#4076CF` blue outline and `#212936` text in Charlie Text at 11 pt, while connectors are orthogonal with rounded corners and a `#4D5562` slate stroke. It turns the grid and the page view on by default and sets `defaultAdaptiveColors` to `simple`. The color picker gets two 12-swatch schemes, of which the first is the new "evolution" set that pairs every fill and stroke with a matching font color, and the second is the earlier de-neonized set kept for older diagrams. The 24 preset colors run from white through a gray ramp to dark ink and then through red, blue, and green ramps.
 
-## The Custom Configuration JSON
+The shape library covers the building blocks of an architecture diagram, namely blue and green zone headers, Control Plane and Data Plane containers, blue, green, ink, and light cards, solid blue and slate blocks, a two-line dark bar, a dashed availability-zone frame, a gray section, a badge, an alert banner, slate, blue, and green metric cards, blue, green, and slate arrows, a dashed blue line for Raft links, and a title, subtitle, and divider. Some of the sample labels are in Russian and are meant to be replaced with your own text.
 
-Copy the following block completely into your **Extras > Configuration...** window:
+## Requirements
 
-```json
-{
-  "defaultVertexStyle": {
-    "fontFamily": "Charlie Display",
-    "fontSize": "11",
-    "fillColor": "#EDF2F7",
-    "strokeColor": "#1A202C",
-    "strokeWidth": "0.75",
-    "rounded": "1",
-    "fontColor": "#1A202C",
-    "absoluteArcSize": "1"
-  },
-  "defaultEdgeStyle": {
-    "fontFamily": "Charlie Display",
-    "fontSize": "11",
-    "edgeStyle": "orthogonalEdgeStyle",
-    "rounded": "1",
-    "jettySize": "auto",
-    "orthogonalLoop": "1",
-    "fillColor": "#EDF2F7",
-    "strokeColor": "#1A202C",
-    "strokeWidth": "0.5",
-    "endSize": "3",
-    "startSize": "3",
-    "fontColor": "#1A202C"
-  },
-  "defaultGridEnabled": true,
-  "defaultPageVisible": true,
-  "defaultAdaptiveColors": "simple",
-  "customColorSchemes": [
-    [
-      {"fill": "#F5E6E8", "stroke": "#A37A81"},
-      {"fill": "#F5ECE1", "stroke": "#B89B74"},
-      {"fill": "#F5F3E1", "stroke": "#A8A36F"},
-      {"fill": "#E6F4EA", "stroke": "#7CA685"},
-      {"fill": "#E8F0F5", "stroke": "#7F9CB0"},
-      {"fill": "#EDE7F5", "stroke": "#9482A8"},
-      {"fill": "#a2798f", "stroke": "#5C3D4E"},
-      {"fill": "#8caba8", "stroke": "#486663"},
-      {"fill": "#EDF2F7", "stroke": "#1A202C"},
-      {"fill": "#EBF8FF", "stroke": "#2B6CB0"},
-      {"fill": "#E6FFFA", "stroke": "#234E52"},
-      {"fill": "#FFF5F5", "stroke": "#9B2C2C"}
-    ]
-  ],
-  "presetColors": [
-    "1A202C", "2D3748", "4A5568", "718096", "A0AEC0", "CBD5E0", "E2E8F0", "EDF2F7",
-    "2B6CB0", "3182CE", "4299E1", "63B3ED", "90CDF4", "BEE3F8", "EBF8FF", "1A365D",
-    "2C7A7B", "319795", "4FD1C5", "81E6D9", "B2F5EA", "E6FFFA", "9B2C2C", "E53E3E"
-  ]
-}
-```
+- [Draw.io Desktop](https://github.com/jgraph/drawio-desktop/releases)
+- The Charlie Text font from [nerd-fonts/Charlie Text](../../nerd-fonts/Charlie%20Text/), installed system-wide, because the configuration names it as the default font
+
+## Installation
+
+Before overwriting anything, it is a good idea to save the configuration currently shown in Extras > Configuration... to a local file such as `current-configuration.backup.json`, so the previous setup can be restored later. Then apply the configuration and load the library as follows.
+
+1. Launch Draw.io Desktop and open or create any diagram.
+2. Open Extras > Configuration..., replace the contents of the dialog with [drawio-configuration.json](./drawio-evolution-palette/drawio-configuration.json), and click Apply.
+3. Quit Draw.io Desktop completely and start it again, because the configuration is read only at startup.
+4. Open [evolution-style.xml](./drawio-evolution-palette/evolution-style.xml) with File > Open Library, choosing the file from your device. The library appears as its own section in the shape panel on the left, and it can be left open for later diagrams.
+5. Optionally, open [palette-preview.drawio](./drawio-evolution-palette/palette-preview.drawio) to see every shape with its name.
+
+## Notes
+
+The configuration replaces whatever was in the Configuration dialog rather than merging with it, so any earlier custom settings have to be merged into the JSON by hand before applying it. For a lighter setup with transparent fills and no color schemes, see the sibling [draw-io-config](../draw-io-config/), which is applied the same way.
