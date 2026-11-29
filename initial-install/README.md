@@ -21,6 +21,8 @@ The restored shell opens every terminal with a one-table system summary and a st
 - [Git Configuration](#git-configuration)
 - [Troubleshooting](#troubleshooting)
 - [Backup Recovery](#backup-recovery)
+- [Not Covered](#not-covered)
+- [License](#license)
 
 ## Features
 
@@ -42,7 +44,9 @@ The restored shell opens every terminal with a one-table system summary and a st
 - **Administrator privileges** (for Homebrew)
 - **Signed in to the App Store** if you want the App Store apps
 
-Xcode Command Line Tools, Homebrew and [gum](https://github.com/charmbracelet/gum) (used for the checklists) are installed automatically.
+Xcode Command Line Tools and Homebrew are installed automatically, and so is [gum](https://github.com/charmbracelet/gum), which draws the checklists, except with `--all`, which asks nothing and has no use for it. A dry run doesn't install gum either, so on a Mac without it the dry run takes the manifest defaults instead of showing checklists.
+
+The installer works on Apple Silicon and Intel alike, but the restored dotfiles hardcode Apple Silicon's Homebrew prefix `/opt/homebrew` in `.zprofile`, `plugins.zsh` and `conf.d/50-tools.zsh`, so on an Intel Mac change those paths to `/usr/local`.
 
 ## Quick Start
 
@@ -62,10 +66,11 @@ In the checklists: **space** toggles an item, **enter** confirms, **ctrl+c** abo
 | Option | What it does | When to use it |
 |---|---|---|
 | *(none)* | Asks which steps to run, your Git identity and which apps to install, shows the plan, then installs | Setting up a Mac |
-| `--dry-run` | Goes through the same questions, then prints each command prefixed with `[dry-run]` instead of running it | Checking what a run would change |
+| `--dry-run` | Goes through the same questions, skips the final confirmation and prints each command prefixed with `[dry-run]` instead of running it | Checking what a run would change |
 | `--all` | Asks nothing: every step runs and every package marked `on` in `packages.conf` is installed. The Git step uses your existing global identity, or is skipped if there is none | Unattended installs, scripting |
 | `--dry-run --all` | Prints the full unattended plan without asking or changing anything | A quick preview |
 | `--snapshot` | Copies the current Mac's config back into the repo (see [Keeping It Up To Date](#keeping-it-up-to-date)) | After changing your setup |
+| `--dry-run --snapshot` | Prints what the snapshot would copy and add to `packages.conf`, without touching the repo | Checking a snapshot first |
 
 A dry run prints the plan, then every backup and copy the restore would make:
 
@@ -90,18 +95,18 @@ cd ~/Developer/development-utilities/initial-install
 ## What Happens During Installation
 
 1. **Preflight** - macOS check, Xcode Command Line Tools
-2. **Homebrew** - installed or updated, then `gum`
+2. **Homebrew** - installed or updated, then `gum` (not with `--all`)
 3. **Choose steps** - all preselected:
 
    | Step | What it does |
    |---|---|
-   | `git` | Writes `~/.config/git/config` (aliases below) with your name/email, adds `~/.config/git/ignore` if missing. An old `~/.gitconfig` is moved to the backups (git would let it override the new file); an old `~/.gitignore` becomes the new ignore file |
-   | `shell` | Restores the zsh config from `dotfiles/` (antidote, starship, greeting) and creates `~/.hushlogin`. Moves leftovers from before `ZDOTDIR` (`~/.zshrc`, `~/.zprofile`, `~/.zsh_sessions`, `~/.zcompdump*`, `~/.zsh_history`) out of `~` |
+   | `git` | Writes `~/.config/git/config` (aliases below) with your name/email, adds `~/.config/git/ignore` if missing. An old `~/.gitconfig` is moved to the backups (git would let it override the new file). An old `~/.gitignore` becomes the new ignore file, or goes to the backups if `~/.config/git/ignore` already exists |
+   | `shell` | Restores the zsh config from `dotfiles/` (antidote, starship, greeting) and creates `~/.hushlogin`. Moves leftovers from before `ZDOTDIR` (`~/.zshrc`, `~/.zprofile`, `~/.zlogin`, `~/.zlogout`, `~/.zsh_sessions`, `~/.zcompdump*`) to the backups. `~/.zsh_history` moves into `~/.config/zsh` when there's no history there yet, and otherwise goes to the backups with a merge hint in the summary |
    | `apps` | Homebrew formulae and casks, one checklist per category |
    | `appstore` | App Store apps via `mas` |
-   | `fonts` | Nerd Font casks and the fonts in [`../nerd-fonts`](../nerd-fonts) |
-   | `configs` | VS Code settings, keybindings and extensions from [`../vscode-configuration-dark`](../vscode-configuration-dark); iTerm2 prefs from [`../iterm2-config`](../iterm2-config) |
-   | `toolchains` | Node 20 + 24 via nvm (with pnpm and serverless@3), Rust via rustup (with cargo-deny and cargo-nextest), Oracle JDK 25 reminder. Installs into `~/.local/share/{nvm,cargo,rustup}` and moves an existing `~/.nvm`, `~/.cargo` or `~/.rustup` there |
+   | `fonts` | The font casks in the manifest's `Fonts` category (Nerd Fonts and Computer Modern), plus each folder of [`../nerd-fonts`](../nerd-fonts) whose fonts aren't all in `~/Library/Fonts` yet |
+   | `configs` | VS Code settings, keybindings and extensions from [`../application-configs/vscode-configuration-dark`](../application-configs/vscode-configuration-dark); iTerm2 prefs from [`../application-configs/iterm2-config`](../application-configs/iterm2-config) |
+   | `toolchains` | Node 20 + 24 via nvm (Node 20 as the default, with pnpm@10 and serverless@3), Rust via rustup (with cargo-deny and cargo-nextest), Oracle JDK 25 reminder. Installs into `~/.local/share/{nvm,cargo,rustup}` and moves an existing `~/.nvm`, `~/.cargo` or `~/.rustup` there |
    | `mail` | Runs [`../mail-reminder/install.sh`](../mail-reminder) |
 
 4. **Git identity** - name and email, prefilled from your current global Git config
@@ -115,14 +120,15 @@ cd ~/Developer/development-utilities/initial-install
 initial-install/
 ├── install-all-macos.sh        # the script
 ├── packages.conf               # app manifest: categories, packages, defaults
+├── ARTICLE.md                  # article about the terminal setup
 ├── screenshots/                # images used in this README
 └── dotfiles/
     ├── zshenv                  # → ~/.zshenv (sets ZDOTDIR=~/.config/zsh)
     ├── starship.toml           # → ~/.config/starship.toml (prompt)
     ├── gitignore               # → ~/.config/git/ignore (only if missing)
     └── zsh/                    # → ~/.config/zsh
-        ├── .zshenv             # every zsh: EDITOR, toolchain homes, HISTFILE, PATH for cargo and ~/.local/bin
-        ├── .zprofile           # login shells: Homebrew, OrbStack, PATH order
+        ├── .zshenv             # every zsh: EDITOR, toolchain homes, HISTFILE, cargo on PATH
+        ├── .zprofile           # login shells: Homebrew, OrbStack, ~/.local/bin first in PATH
         ├── .zshrc              # interactive shells: loads everything below
         ├── .zsh_plugins.txt    # antidote plugin list
         ├── plugins.zsh         # loads the plugins
@@ -144,15 +150,15 @@ One package per line:
 
 ```
 # category | type | id | description | default
-Dev Apps   | cask    | visual-studio-code | Visual Studio Code | on
-CLI Tools  | formula | lsd                | ls with colours    | on
-App Store  | mas     | 441258766          | Magnet             | on
-Manual     | manual  | pgModeler          | https://pgmodeler.io/download | -
+Dev Apps   | cask    | zed                | Zed editor                | on
+CLI Tools  | formula | lsd                | ls with colours and icons | on
+App Store  | mas     | 441258766          | Magnet                    | on
+Manual     | manual  | Interstate font    | Commercial font: copy from your licence archive | -
 ```
 
 - **type**: `formula`, `cask`, `mas` (App Store ID) or `manual` (shown as a reminder only)
 - **default**: `on` is preselected in the checklist, `off` is listed but unticked
-- Categories appear in the order they're first used; `App Store`, `Fonts` and `Manual` have their own steps
+- Categories appear in the order they're first used. `App Store` and `Fonts` have their own steps, and `Manual` items only appear as reminders in the final summary
 - Descriptions must not contain commas
 
 To add an app, add a line. To find an App Store ID: `mdls -name kMDItemAppStoreAdamID /Applications/Name.app`.
@@ -179,7 +185,7 @@ After changing your shell config or installing new apps, run:
 git diff
 ```
 
-This copies `~/.config/zsh`, `~/.zshenv`, `~/.config/starship.toml` and `~/.config/git/ignore` into `dotfiles/`, saves the VS Code extension list, and appends any installed packages missing from `packages.conf` under `Uncategorized` (move them into a proper category). It warns if anything that looks like a secret ended up in `dotfiles/`.
+This copies `~/.zshenv`, `~/.config/starship.toml` and `~/.config/git/ignore` (or `~/.gitignore` when that's missing) into `dotfiles/`, along with the zsh config files from `~/.config/zsh` and every `conf.d/*.zsh`. History and `.zsh_secrets` stay behind, and the repo's old `conf.d/*.zsh` files are cleared first, so a file you deleted on the Mac disappears from the repo too. If `code` is on your `PATH`, the VS Code extension list is saved as well. Installed packages missing from `packages.conf` are appended under `Uncategorized`, preselected with `on`, so move them into a proper category, and packages the manifest lists but this Mac doesn't have are reported. Finally, it warns if anything that looks like a secret ended up in `dotfiles/`. Add `--dry-run` to see all of this without changing the repo.
 
 A typical round trip:
 
@@ -200,8 +206,8 @@ The zsh config lives in `~/.config/zsh` (`ZDOTDIR`), loaded by `~/.zshenv`.
 | # | File | Runs for | What it does |
 |---|---|---|---|
 | 1 | `~/.zshenv` | every zsh | Sets `ZDOTDIR=~/.config/zsh` and sources the one there |
-| 2 | `.zshenv` | every zsh | `EDITOR=micro`, `CARGO_HOME`/`RUSTUP_HOME`/`NVM_DIR` under `~/.local/share`, npm cache in `~/.cache/npm`, `HISTFILE` in `ZDOTDIR`, cargo and `~/.local/bin` on `PATH`. Kept fast and silent |
-| 3 | `.zprofile` | login shells | `brew shellenv`, OrbStack tools, keeps `~/.local/bin` first in `PATH` |
+| 2 | `.zshenv` | every zsh | `EDITOR=micro`, `CARGO_HOME`/`RUSTUP_HOME`/`NVM_DIR` under `~/.local/share`, npm cache in `~/.cache/npm`, `HISTFILE` in `ZDOTDIR`, cargo on `PATH`, and sources `~/.local/bin/env` if it exists. Kept fast and silent |
+| 3 | `.zprofile` | login shells | `brew shellenv`, OrbStack tools, puts `~/.local/bin` first in `PATH` |
 | 4 | `.zshrc` | interactive shells | Picks the prompt engine (`ZSH_PROMPT`), then loads 5–8 |
 | 5 | `.zsh_secrets` | interactive shells | Your API keys and overrides (chmod 600, never copied into the repo) |
 | 6 | `plugins.zsh` | interactive shells | antidote loads `.zsh_plugins.txt` |
@@ -223,8 +229,8 @@ Restoring copies files over the existing directory, so history, sessions and `.z
 
 | File | Contents |
 |---|---|
-| `10-options.zsh` | Shell options; raises the open-files limit (`ulimit -n 4096`) |
-| `20-env.zsh` | `JAVA_HOME` from `/usr/libexec/java_home`, `NVM_DIR` |
+| `10-options.zsh` | Raises the open-files limit (`ulimit -n 4096`), and is the place to override shell options |
+| `20-env.zsh` | `JAVA_HOME` from `/usr/libexec/java_home`, with its `bin` on `PATH` |
 | `30-aliases.zsh` | Aliases (below) |
 | `40-functions.zsh` | `ftext [pattern] [dir] [prune]` - find files by name, e.g. `ftext '*.toml' ~/Developer` |
 | `50-tools.zsh` | nvm from Homebrew |
@@ -267,6 +273,7 @@ The [screenshot at the top](#macos-development-environment-setup-script) shows a
 | **Network** | Connection type (Wi-Fi, Ethernet, VPN), interface, local address → router | `route`, `networksetup`, `ipconfig` |
 | **Public** | Public IP, city, country and ISP | [ipinfo.io](https://ipinfo.io) |
 | **DNS** | Resolvers, only when they aren't simply your router (custom DNS, VPN, Tailscale) | `scutil --dns` |
+| **Tunnel** | `sshuttle running`, only while `sshuttle` is running | `pgrep` |
 
 Values are coloured green, yellow or red:
 
@@ -291,7 +298,6 @@ Extra rows appear in a last section only when they apply. Here the session is ov
 | **Updates** | macOS updates are pending or Homebrew packages are outdated |
 | **Session** / **Previous** | You're connected over SSH: your tty, the client address and the previous login |
 | **Logins** | Other users or remote sessions are logged in |
-| **Tunnel** | `sshuttle` is running |
 | **Kube** | A Kubernetes context is set in `$KUBECONFIG` or `~/.kube/config`. Bold red if its name contains `prod` |
 | **AWS** | `$AWS_PROFILE` is set. Bold red if it contains `prod` |
 
@@ -318,7 +324,7 @@ Set these in `~/.config/zsh/.zsh_secrets` (it loads before `conf.d/`) or in the 
 | `MOTD_IP_TTL` | `600` | Seconds to keep the public-IP lookup |
 | `MOTD_SEC_TTL` | `3600` | Seconds to keep the security and macOS-update checks |
 | `MOTD_BREW_TTL` | `86400` | Seconds between background `brew outdated` runs |
-| `MOTD_CACHE` | `~/.cache/motd` | Cache folder |
+| `MOTD_CACHE` | `${XDG_CACHE_HOME:-$HOME/.cache}/motd` | Cache folder |
 
 ### Examples
 
@@ -487,7 +493,7 @@ rm -rf ~/.config/zsh && cp -R ~/.local/state/initial-install/backups/YYYYmmdd_HH
 
 ## License
 
-This script is provided as-is for personal use. Modify and distribute freely.
+The script is part of this repository and released under its [MIT License](../LICENSE).
 
 ### Tools Used
 - [Homebrew](https://brew.sh) - Package manager
@@ -504,5 +510,5 @@ This script is provided as-is for personal use. Modify and distribute freely.
 
 The screenshots use demo repositories, and the public IP, location, ISP and security status in them are example values.
 
-**Last Updated**: October 2026  
+**Last Updated**: November 2026  
 **Version**: 3.1 (Terminal greeting and prompt)
