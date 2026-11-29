@@ -1,62 +1,44 @@
-# Git Clone and Convert Script
+# Git Mirror
 
-This Bash script allows you to clone a Git repository as a mirror and then convert it into a normal repository. It's useful when you want to create a full copy of a repository, including all branches and history, and then work with it as a standard local repository.
+`git-mirror.sh` clones a Git repository with `git clone --mirror` and turns the result into an ordinary working copy, so that every branch of the remote exists as a local branch with its full history, instead of only the default branch that a normal clone checks out. A mirror copies every ref on the remote, which can include hosting-specific refs such as GitHub's pull-request refs, so the clone may be much larger than a normal one.
 
-## Prerequisites
+## Requirements
 
-- Git installed on your system
-- Bash shell
+The script needs bash and Git.
 
 ## Usage
 
-```bash
-./git-mirror.sh <source_repo_url> <destination_directory>
-```
-
-### Parameters:
-
-- `<source_repo_url>`: The URL of the Git repository you want to clone.
-- `<destination_directory>`: The local directory where you want to clone the repository.
-
-## What the Script Does
-
-1. Clones the repository as a mirror into the specified destination directory.
-2. Converts the mirrored repository into a normal repository.
-3. Creates a `.git` folder and moves the repository contents into it.
-4. Checks out the default branch (usually `main` or `master`).
-5. Resets the working directory to match the HEAD commit.
-
-## Example
+The script takes exactly two arguments, the URL of the repository and the folder to create.
 
 ```bash
+./git-mirror.sh <repo-url> <destination>
 ./git-mirror.sh https://github.com/username/repo.git /path/to/destination
 ```
 
+With any other number of arguments it prints a usage line and exits with status 1. The destination should be a folder that does not exist yet or is empty, for the reasons given under Notes.
+
+## How it works
+
+The script first runs `git clone --mirror <repo-url> <destination>`, which creates a bare repository directly in the destination folder, then changes into that folder and sets `core.bare` to `false`. It creates a `.git` subfolder, moves everything else in the destination into it, and checks out the branch that `HEAD` points to, which is whatever the remote's `HEAD` pointed to at clone time. A final `git reset --hard` fills the working tree and the index from that commit, after which the script prints a success message.
+
+The result is a working copy in which every branch is a local branch under `refs/heads/`, so `git branch` lists them all and there are no remote-tracking branches under `origin/`.
+
 ## Notes
 
-- Ensure you have the necessary permissions to clone the source repository.
-- The script will overwrite any existing content in the destination directory.
-- After running the script, you'll have a fully functional local copy of the repository that you can work with normally.
+The mirror configuration stays in place after the conversion, with `remote.origin.mirror` set to `true` and the fetch refspec set to `+refs/*:refs/*`. That has two consequences. A plain `git push` becomes a mirror push, which pushes every local ref and deletes every ref on the remote that does not exist locally. A `git fetch` force-overwrites local branches with the remote's state, discarding local commits on them, and while a branch is checked out Git refuses to fetch into it and the whole fetch fails with `refusing to fetch into branch ... checked out`.
 
-## Troubleshooting
+To use the copy as a normal clone instead, one option is to switch the remote to the standard configuration.
 
-If you encounter any issues:
+```bash
+git config --unset remote.origin.mirror
+git config remote.origin.fetch '+refs/heads/*:refs/remotes/origin/*'
+git config --unset remote.origin.tagopt          # recent Git sets --no-tags on mirrors
+git fetch
+git branch --set-upstream-to=origin/main main   # repeat for each branch you push
+```
 
-1. Make sure Git is installed and accessible from your command line.
-2. Check that you have the correct permissions for the destination directory.
-3. Verify that the source repository URL is correct and accessible.
+The script does not check whether the clone succeeded and does not stop on errors, so the destination should always be a new or empty folder. If the destination is already a Git repository, the clone fails but the script still runs `git checkout` and `git reset --hard` in it, discarding any uncommitted work there. If it is a non-empty folder that is not a repository, the clone fails as well and the script moves the folder's contents into a new `.git` subfolder. Unless the destination folder is missing after a failed clone, in which case the script exits, the success message is printed regardless of what happened before it.
 
-## Contributing 
+## License
 
-Contributions to this repository are welcome! If you would like to add a something new or improve an existing, please follow these steps: 
-1. Fork the repository. 
-2. Create a new branch for your changes: `git checkout -b my-new-branch` 
-3. Add your code or make changes to an existing one. 
-4. Commit your changes: `git commit -m "Add new code"` 
-5. Push your changes to your forked repository: `git push origin my-new-branch` 
-6. Open a pull request in this repository, describing your changes. 
-
-Please ensure that your code is well-written, accurate, and commented.
-
-## License 
-This repository is licensed under the [BSD 2-Clause License](LICENSE).
+BSD 2-Clause, see [LICENSE](./LICENSE).
