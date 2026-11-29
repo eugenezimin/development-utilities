@@ -1,0 +1,6 @@
+config.toml
+*.session
+*.session-journal
+output/
+.venv/
+__pycache__/
