@@ -1,61 +1,56 @@
 # Development Utilities
 
-A curated collection of automation scripts, configuration tools, and utilities designed to streamline development workflows and system setup on macOS.
+This repository collects the scripts, application settings, fonts and icons I use to set up and maintain a Mac for development, so that a new machine can be brought to a familiar state in an afternoon and an old one can be kept tidy without hunting for the right tool. Each folder is self-contained and carries its own README with requirements, instructions and an honest account of what the tool does and does not do.
 
 ## Contents
 
-### System Configuration
+### Setting up a Mac
 
-- **[initial-install](./initial-install/)** - Interactive script that restores a complete macOS setup (Homebrew and App Store apps, zsh with antidote + starship, fonts, Git, VS Code/iTerm2 settings, dev toolchains), with runtime checklists to pick what to install
+| Folder | What it is |
+|---|---|
+| [initial-install](./initial-install/) | An interactive zsh installer that restores a complete macOS setup from a package manifest and tracked dotfiles, covering Homebrew and App Store apps, zsh with antidote and starship, fonts, Git, the VS Code and iTerm2 settings below and the usual language toolchains, with checklists for choosing what to install and a `--dry-run` mode |
+| [nerd-fonts](./nerd-fonts/) | Monospace coding fonts (Anka/Coder, AudioLink, Nordwand Mono and a Nerd Font–patched Google Sans Mono) together with the Atlassian Sans and Charlie typefaces used in the editor and diagram settings |
+| [macOS-icons](./macOS-icons/) | 1024×1024 replacement icons in the macOS 26 Tahoe style for Apple apps, third-party apps and folders, with instructions for applying them |
 
-- **[iterm2-config](./iterm2-config/)** - Pre-configured iTerm2 settings and profiles for a production-ready terminal experience, including hotkey window setup and theme configurations
+### Application configs
 
-- **[nerd-fonts](./nerd-fonts/)** - Collection of patched programmer fonts with extended glyph support for powerline, devicons, and other terminal enhancements
+These four folders live under [application-configs](./application-configs/).
 
-- **[ms-uninstall](./ms-uninstall/)** - Finds every Microsoft product on a Mac by bundle ID and removes the ones you pick together with their launch agents, daemons, privileged helpers and leftovers, keeping any shared component that an app you kept still needs; `--dry-run` shows the full plan first
+| Folder | What it is |
+|---|---|
+| [iterm2-config](./application-configs/iterm2-config/) | iTerm2 preferences built around a single Hotkey Window profile, loaded by pointing iTerm2 at the folder |
+| [vscode-configuration-dark](./application-configs/vscode-configuration-dark/) | A dark VS Code profile, the matching `settings.json` and `keybindings.json`, and the extension list that the installer reads |
+| [draw-io-config](./application-configs/draw-io-config/) | A minimal Draw.io Desktop configuration that sets default shape and connector styles |
+| [draw-io-palette](./application-configs/draw-io-palette/) | The "evolution" Draw.io palette, which combines default styles, two color schemes and preset swatches with a shape library and a preview diagram |
 
-- **[mail-reminder](./mail-reminder/)** - AppleScript that counts flagged Apple Mail messages by flag color/category and creates daily Reminders app entries summarizing the counts, ideal for scheduling via `launchd`
+### Maintenance tools
 
-### Development Tools
+| Folder | What it is |
+|---|---|
+| [ms-uninstall](./ms-uninstall/) | Finds every Microsoft product on a Mac by bundle ID and removes the ones you pick together with their launch agents, daemons, helpers and leftovers, while keeping shared components that a remaining app still needs |
+| [mail-reminder](./mail-reminder/) | An AppleScript and a `launchd` installer that count flagged Apple Mail messages by flag color every morning and turn the counts into reminders |
+| [calendar-cleaner](./calendar-cleaner/) | An interactive Python script that removes events older than a chosen date from an ICS calendar file |
+| [git-cleaner](./git-cleaner/) | Deletes a file, such as a leaked `.env`, from the entire history of a Git repository with BFG Repo-Cleaner and then compacts the repository |
+| [git-mirror](./git-mirror/) | Clones a repository with every branch and its full history and turns the mirror into a working copy |
+| [ip-parser](./ip-parser/) | Extracts IPv4 addresses from logs, looks each one up in WHOIS, optionally filters by country, and prints a Markdown report grouped into /24 subnets |
 
-- **[git-cleaner](./git-cleaner/)** - Repository maintenance utility using BFG Repo-Cleaner for removing sensitive data, large files, and cleaning Git history
+## Getting started
 
-- **[git-mirror](./git-mirror/)** - Another repository cloning utility allowing to clone the WHOLE git repository, including WHOLE history from ALL branches. Beware: repositories might be too heavy in size!
+Clone the repository and open the folder of the tool you need, because every README describes its own requirements and steps. If you are setting up a fresh Mac, start with [initial-install](./initial-install/), which installs the fonts and restores the iTerm2 and VS Code settings for you.
 
-- **[ip-parser](./ip-parser/)** - Extract public IPs from logs, enrich them via WHOIS lookups, filter by country, and aggregate into /24 subnets with Markdown reporting
-
-### Productivity Scripts
-
-- **[audio-scripts](./audio-scripts/)** - Swift utilities for managing macOS audio device configurations, including sample rate optimization for USB audio devices
-
-- **[calendar-cleaner](./calendar-cleaner/)** - Python utility for filtering ICS calendar files by date, designed to manage large calendars and remove historical events while preserving metadata
-
-- **[draw-io-config](./draw-io-config/)** - JSON configuration file for Draw.io editor. Should be applied through `Extras->Configuration...` menu.
-
-- **[draw-io-palette](./draw-io-palette/)** - Custom Draw.io configuration that sets de-neonized default shape and edge styles, a cohesive color palette, and preset color swatches. Applied via `Extras->Configuration...` in the Draw.io desktop app.
-
-- **[vscode-configuration-dark](./vscode-configuration-dark/)** - Configuration file for Visual Studio Code editor. It contains a profile to configure a Dark Theme with few customizations and list of necessary extentions.
-
-- **[macOS-icons](./macOS-icons/)** - nice extended version of macOS 26 Tahoe icons in form of PNG images of 1024x1024 pixels with short instruction how to change the tint in the system.
-
-- **[conversation-parser](./conversation-parser/)** - a very simple Rust application allowing to parse input text and format it into markdown after SaluteJazz conversation transcription.
-
-## Getting Started
-
-Each utility includes its own detailed documentation with installation instructions, usage examples, and troubleshooting guides. Navigate to the specific tool's directory and refer to its README file for complete information.
+```bash
+git clone git@github.com:eugenezimin/development-utilities.git
+cd development-utilities
+```
 
 ## Requirements
 
-- macOS (Intel or Apple Silicon)
-- Python 3.6+ (for Python-based utilities)
-- Bash/Zsh shell (for shell scripts)
-- Specific tools may have additional prerequisites detailed in their respective READMEs. Each utility includes its own detailed documentation. See individual README files for specific usage instructions, requirements, and features.
+Everything here targets macOS, and the shell scripts run in the zsh or bash that ships with it. A few tools need more than that. calendar-cleaner needs Python 3.6 or newer, git-cleaner needs Java 11 or newer, the Draw.io configs need [Draw.io Desktop](https://github.com/jgraph/drawio-desktop/releases), and initial-install installs Homebrew, gum and mas on its own when they are missing. The README in each folder lists the exact prerequisites.
 
 ## License
 
-This repository is under MIT License if not specified directly by nested utility. See individual LICENSE files in each utility directory for specific licensing information.
+The repository is released under the [MIT License](./LICENSE), and that license covers every folder that does not carry its own. The exceptions are git-mirror, which ships under the [BSD 2-Clause License](./git-mirror/LICENSE), and git-cleaner, which has its own [MIT License](./git-cleaner/LICENSE) file and bundles BFG Repo-Cleaner, a separate project distributed under the GPLv3. The fonts in nerd-fonts belong to their respective authors and are included here for personal use only, so check each font's license before redistributing it.
 
 ---
 
-**Last Updated**: July 2026
-
+Last updated November 2026
