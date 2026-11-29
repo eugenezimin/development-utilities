@@ -2,7 +2,7 @@
 
 My terminal is where I spend most of my working day, yet for years my setup was one long `.zshrc`, a full framework I only used a fraction of, and a home folder full of hidden files I couldn't explain. In the last few weeks, I sat down and rebuilt it from the ground up around three small tools: Ghostty, starship, and antidote.
 
-So, below, you will find a short walkthrough of that setup, along with a few suggestions for keeping your home folder clean without breaking anything. All config files are in my [development-utilities](https://github.com/eugenezimin/development-utilities/tree/main/initial-install) repository. In my experience, reading through a few small config files is still the best way to understand how a shell really starts up.
+So, below, you will find a short walkthrough of that setup, along with a few suggestions for keeping your home folder clean without breaking anything. The zsh, antidote, and starship config files are all in my [development-utilities](https://github.com/eugenezimin/development-utilities/tree/main/initial-install) repository, while the Ghostty config is short enough to copy straight from this page. In my experience, reading through a few small config files is still the best way to understand how a shell really starts up.
 
 ## How Ghostty, zsh, antidote, and starship fit together
 
@@ -18,7 +18,7 @@ Each of these can be swapped out on its own, which is the main reason I like thi
 
 ## Scope and prerequisites
 
-This setup targets macOS (Apple Silicon or Intel) with [Homebrew](https://brew.sh). Installing the tools takes one line each:
+This setup targets macOS with [Homebrew](https://brew.sh). My files assume an Apple Silicon Mac, where Homebrew lives in `/opt/homebrew`, so on an Intel Mac you'd change those paths to `/usr/local`. Installing the tools takes one line each:
 
 ```bash
 brew install --cask ghostty
@@ -29,7 +29,7 @@ There's no need to install a patched font for the icons, since Ghostty bundles t
 
 ## 1. Ghostty: the terminal
 
-Ghostty is fast, native on macOS, and configured through a single plain-text file. Instead of the default `~/Library/Application Support/com.mitchellh.ghostty/` location, I keep that file at `~/.config/ghostty/config.ghostty`, next to everything else. Here is a trimmed version of mine:
+Ghostty is fast, native on macOS, and configured through a single plain-text file. Instead of the default `~/Library/Application Support/com.mitchellh.ghostty/` location, I keep that file at `~/.config/ghostty/config.ghostty`, next to everything else. That file isn't part of the repository, but here is a trimmed version of mine:
 
 ```ini
 font-family = "Nordwand Mono"
@@ -62,13 +62,13 @@ export ZDOTDIR="$HOME/.config/zsh"
 [[ -r "$ZDOTDIR/.zshenv" ]] && source "$ZDOTDIR/.zshenv"
 ```
 
-The nice part is that macOS plays along. `/etc/zshrc` sets `HISTFILE=${ZDOTDIR:-$HOME}/.zsh_history`, and Terminal's session files go to `${ZDOTDIR:-$HOME}/.zsh_sessions`, so both follow you into `~/.config/zsh` with no extra config.
+The nice part is that macOS mostly plays along. `/etc/zshrc` sets `HISTFILE=${ZDOTDIR:-$HOME}/.zsh_history`, and Terminal's session files go to `${ZDOTDIR:-$HOME}/.zsh_sessions`, so both follow you into `~/.config/zsh` on their own. I still set `HISTFILE` explicitly in `$ZDOTDIR/.zshenv`, though, because that line only helps shells that read Apple's `/etc/zshrc`, and Oh My Zsh's `lib/history.zsh`, which I load later, falls back to `~/.zsh_history` whenever `HISTFILE` is empty.
 
 Everything else now lives together in `~/.config/zsh`: the `.zshrc` and `.zprofile`, the plugin list, and a `conf.d/` folder with small numbered files for options, environment variables, aliases, and functions. Instead of scrolling through one long file, I open the one file that's about the thing I want to change. API keys and tokens get a file of their own, `.zsh_secrets`, readable only by me (chmod 600) and never copied into the repository, so I can share my dotfiles without worrying about leaking anything. Caches stay out of sight as well: starship and the greeting write to `~/.cache`, and antidote keeps its plugin clones in `~/Library/Caches/antidote`.
 
-There's one catch I ran into myself. After the switch, the old `~/.zsh_history` and `~/.zsh_sessions` are still sitting in your home folder, but nothing reads them anymore, so your shell suddenly seems to have forgotten every command you ever typed. The fix is to move the history over *before* you open your first new shell (`mv ~/.zsh_history ~/.config/zsh/`), and then delete `~/.zsh_sessions`. In the same spirit, keep in mind that an old `~/.zshrc` is silently ignored once `ZDOTDIR` is set, which can be confusing if you forget it's there.
+There's one catch I ran into myself. After the switch, the old `~/.zsh_history` and `~/.zsh_sessions` are still sitting in your home folder, but nothing reads them anymore, so your shell suddenly seems to have forgotten every command you ever typed. If you make the switch by hand, the fix is to move the history over *before* you open your first new shell (`mv ~/.zsh_history ~/.config/zsh/`), and then delete `~/.zsh_sessions`. In the same spirit, keep in mind that an old `~/.zshrc` is silently ignored once `ZDOTDIR` is set, which can be confusing if you forget it's there. The installer takes care of all three, moving `~/.zsh_history` into `~/.config/zsh` when there's no history there yet and putting `~/.zsh_sessions`, the old `~/.zshrc`, and the other leftovers in a backup folder (if both histories exist, the old one goes to the backup folder too, and the summary shows how to merge them).
 
-And if you'd like to go further, many other tools can be convinced to move out, too. Rust, for example, reads `CARGO_HOME` and `RUSTUP_HOME`, and npm reads `NPM_CONFIG_CACHE`. The trick is to set these in `$ZDOTDIR/.zshenv` *before* installing the tool. Otherwise, you'll need to move the existing folders yourself.
+And if you'd like to go further, many other tools can be convinced to move out, too. Rust, for example, reads `CARGO_HOME` and `RUSTUP_HOME`, and npm reads `npm_config_cache`. The trick is to set these in `$ZDOTDIR/.zshenv` *before* installing the tool. Otherwise, you'll need to move the existing folders yourself.
 
 ![A clean home folder](screenshots/home-clean.png)
 
@@ -110,6 +110,6 @@ The right side stays empty most of the time and only fills in when there's somet
 
 You don't have to adopt all of this at once. In fact, I'd suggest starting with the `ZDOTDIR` change, since it's three lines and immediately tidies up your home folder. Then add antidote and starship one at a time and open a new tab after each step.
 
-If you'd rather not copy files by hand, the installer in the same repo can restore just this part: run `./install-all-macos.sh --dry-run` first, and select only the `shell` step.
+If you'd rather not copy files by hand, the installer in the same repo can restore the shell part of this setup, meaning the zsh config with antidote and starship, though the Ghostty config is still yours to write. Run `./install-all-macos.sh --dry-run` first, and select only the `shell` step.
 
 Thanks for reading, and I hope you enjoy your new terminal!
