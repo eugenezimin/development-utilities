@@ -11,6 +11,7 @@
 //   hp-resolution list                      [--display ID]
 //   hp-resolution set   WIDTHxHEIGHT [--hidpi|--1x] [--display ID]
 //   hp-resolution watch WIDTHxHEIGHT [--hidpi|--1x]
+//   hp-resolution ensure WIDTHxHEIGHT [--hidpi|--1x]   (one pass of watch)
 //
 // WIDTHxHEIGHT is the logical size ("looks like"). Without --hidpi or --1x
 // the HiDPI variant is preferred when it exists, otherwise the 1x one.
@@ -53,6 +54,7 @@ func usage() -> Never {
     usage: hp-resolution list [--display ID]
            hp-resolution set WIDTHxHEIGHT [--hidpi|--1x] [--display ID]
            hp-resolution watch WIDTHxHEIGHT [--hidpi|--1x]
+           hp-resolution ensure WIDTHxHEIGHT [--hidpi|--1x]
     """)
     exit(2)
 }
@@ -167,30 +169,88 @@ func list(_ opts: Options) {
     }
 }
 
-// Options for the watcher, read by the C callback below.
-var watchOptions = Options()
+// A long-running process keeps the display list it saw at startup: after a
+// Screen Sharing reconnect it neither sees the new virtual display nor gets
+// reconfiguration callbacks. So `watch` never touches CoreGraphics itself and
+// instead runs a short-lived `ensure` every couple of seconds, each with a
+// fresh view of the displays. `ensure` remembers per display ID, in a small
+// state file, whether that display has been switched, so each session is
+// switched once and a mode picked by hand later in the session is left alone.
 
-func applyToVirtualDisplays() {
-    for id in onlineDisplays() where isVirtual(id) {
-        apply(id, watchOptions)
+let pollInterval: UInt32 = 2
+let maxAttempts = 5
+let stateURL = FileManager.default.homeDirectoryForCurrentUser
+    .appendingPathComponent("Library/Caches/hp-resolution.state")
+
+// State lines are "<display id> <attempts> <done 0|1>".
+struct DisplayState: Equatable { var attempts = 0; var done = false }
+
+func loadState() -> [CGDirectDisplayID: DisplayState] {
+    guard let text = try? String(contentsOf: stateURL, encoding: .utf8) else { return [:] }
+    var state: [CGDirectDisplayID: DisplayState] = [:]
+    for line in text.split(separator: "\n") {
+        let f = line.split(separator: " ")
+        guard f.count == 3, let id = UInt32(f[0]), let n = Int(f[1]) else { continue }
+        state[id] = DisplayState(attempts: n, done: f[2] == "1")
     }
+    return state
+}
+
+func saveState(_ state: [CGDirectDisplayID: DisplayState]) {
+    let text = state.map { "\($0.key) \($0.value.attempts) \($0.value.done ? 1 : 0)\n" }.joined()
+    try? text.write(to: stateURL, atomically: true, encoding: .utf8)
+}
+
+func matches(_ id: CGDirectDisplayID, _ opts: Options) -> Bool {
+    guard let mode = CGDisplayCopyDisplayMode(id), let wanted = findMode(id, opts) else { return false }
+    return mode.ioDisplayModeID == wanted.ioDisplayModeID
+}
+
+func ensure(_ opts: Options) {
+    let virtual = Set(onlineDisplays().filter(isVirtual))
+    let old = loadState()
+    // Forget displays that went away, so their IDs start fresh if reused.
+    var state = old.filter { virtual.contains($0.key) }
+    for id in virtual.sorted() {
+        var s = state[id] ?? DisplayState()
+        defer { state[id] = s }
+        if s.done || s.attempts >= maxAttempts { continue }
+        if state[id] == nil {
+            // First sighting: give Screen Sharing one poll to finish its setup.
+            log("display \(id): new Screen Sharing virtual display")
+            continue
+        }
+        if matches(id, opts) { s.done = true; continue }
+        s.attempts += 1
+        guard apply(id, opts) else { continue }
+        sleep(1)
+        if matches(id, opts) {
+            s.done = true
+        } else {
+            log("display \(id): mode was reset after switching, will retry (attempt \(s.attempts) of \(maxAttempts))")
+        }
+    }
+    if state != old { saveState(state) }
 }
 
 func watch(_ opts: Options) -> Never {
-    watchOptions = opts
+    guard let me = Bundle.main.executablePath else { fail("cannot find my own executable") }
+    var args = ["ensure", "\(opts.width)x\(opts.height)"]
+    if opts.scale == .hidpi { args.append("--hidpi") }
+    if opts.scale == .oneX { args.append("--1x") }
     log("watching for Screen Sharing virtual displays, preferred mode \(opts.width)x\(opts.height)")
-    applyToVirtualDisplays()
-    let callback: CGDisplayReconfigurationCallBack = { id, flags, _ in
-        guard flags.contains(.addFlag), !flags.contains(.beginConfigurationFlag), isVirtual(id) else { return }
-        log("display \(id): virtual display came online")
-        // Give Screen Sharing a moment to finish its own setup first.
-        DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) {
-            apply(id, watchOptions)
+    while true {
+        let child = Process()
+        child.executableURL = URL(fileURLWithPath: me)
+        child.arguments = args
+        do {
+            try child.run()
+            child.waitUntilExit()
+        } catch {
+            log("could not run ensure: \(error)")
         }
+        sleep(pollInterval)
     }
-    CGDisplayRegisterReconfigurationCallback(callback, nil)
-    RunLoop.main.run()
-    exit(0)
 }
 
 let opts = parse(Array(CommandLine.arguments.dropFirst()))
@@ -199,6 +259,7 @@ case "list": list(opts)
 case "set":
     let ok = targets(opts).map { apply($0, opts) }.allSatisfy { $0 }
     exit(ok ? 0 : 1)
+case "ensure": ensure(opts)
 case "watch": watch(opts)
 default: usage()
 }
