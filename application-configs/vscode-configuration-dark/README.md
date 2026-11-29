@@ -1,67 +1,49 @@
 # VS Code Dark Configuration
 
-A Visual Studio Code profile and settings for a dark-theme setup, including editor/terminal font stacks, word wrap, and a few custom chat keybindings.
-
-## Contents
-
-- [`DefaultVSCodeDarkProfile.code-profile`](./DefaultVSCodeDarkProfile.code-profile) — exported VS Code profile (settings + extensions) that can be imported directly.
-- [`settings.json`](./settings.json) — theme (`Bluloco Dark Italic`), editor typography (font size 15, bounded word wrap at column 120, ligatures, custom font stacks), and terminal font/typography settings.
-- [`keybindings.json`](./keybindings.json) — custom chat keybindings (e.g. remaps previous-code-block navigation to `Ctrl+Cmd+[`).
-
-## Requirements
-
-The font stacks in `settings.json` reference [Anka:Coder](../nerd-fonts/Anka%3ACoder/), [Anka:Coder Condensed](../nerd-fonts/Anka%3ACoder%20Condensed/), and [AudioLink Mono](../nerd-fonts/AudioLink%20Mono/) from [nerd-fonts](../nerd-fonts/) — install those fonts first, or the editor will fall back to `Courier New`/monospace.
-
-## Installation (recommended)
-
-1. Open VS Code's Profile menu (`Cmd+Shift+P` > **Profiles: Import Profile...**).
-2. Select [`DefaultVSCodeDarkProfile.code-profile`](./DefaultVSCodeDarkProfile.code-profile) and import it.
-
-## Example Configuration Preview
+This folder holds a dark Visual Studio Code setup in two forms, an exported profile that can be imported in one step and the loose `settings.json`, `keybindings.json`, and extension list that the [initial-install](../../initial-install/) script copies into place.
 
 ![Configuration preview](./vscode-theme-view.png)
 
+## What's included
 
-### Manual file backup
-
-All your config lives in one folder:
-
-| OS | Path |
+| File | Purpose |
 |---|---|
-| **macOS** | `~/Library/Application Support/Code/User/` |
-| **Windows** | `%APPDATA%\Code\User\` |
-| **Linux** | `~/.config/Code/User/` |
+| [DefaultVSCodeDarkProfile.code-profile](./DefaultVSCodeDarkProfile.code-profile) | Exported VS Code profile with settings, keybindings, 58 extensions, and UI state |
+| [settings.json](./settings.json) | User settings, commented section by section |
+| [keybindings.json](./keybindings.json) | Custom keyboard shortcuts |
+| [extensions.txt](./extensions.txt) | Extension IDs, one per line, installed by initial-install |
+| [vscode-theme-view.png](./vscode-theme-view.png) | Screenshot of the resulting editor |
 
-The key files to back up:
-- `settings.json` — all your settings
-- `keybindings.json` — custom shortcuts
-- `snippets/` — custom code snippets
+The settings give the editor 15 pt text with ligatures, bounded word wrap at column 120, and no minimap, set separate font stacks for the terminal and the chat panel, and use the Custom UI Style extension to switch the workbench UI font to Charlie Display and enlarge parts of the interface. They also choose a formatter per language (Black for Python, rust-analyzer for Rust, Prettier for CSS and JavaScript, and the built-in formatters for JSON, HTML, and TypeScript) and keep a user word list for the spell checker.
 
-For extensions, export the list:
-```bash
-code --list-extensions > extensions.txt
-```
+The keybindings deal mostly with chat. They move "previous code block" in chat and in the accessible view from Alt+Cmd+PageUp to Ctrl+Cmd+[, move Organize Imports from Shift+Alt+O to Ctrl+Alt+O, and unbind Alt+Cmd+L from both Toggle Find in Selection and the search editor's Toggle Context Lines. The keybindings inside the profile are identical to `keybindings.json`.
 
-Then restore on the new machine:
-```bash
-cat extensions.txt | xargs -L 1 code --install-extension
-```
+The profile and `settings.json` have drifted apart, so they no longer produce the same result. The differences that show most are summarized below.
 
-To restore settings, just copy the files back to the same path on the new machine.
+| Setting | Profile | settings.json |
+|---|---|---|
+| `workbench.colorTheme` | Bluloco Dark Muted W77 | Bluloco Dark Italic |
+| `editor.fontFamily` starts with | AudioLink Mono | Anka/Coder |
+| `editor.fontWeight` | 400 | 450 |
 
----
+## Requirements
 
-### Store config in a Git repo (power user)
+- [Visual Studio Code](https://code.visualstudio.com/)
+- The fonts named in the font stacks, all found in [nerd-fonts](../../nerd-fonts/), namely [Anka/Coder](../../nerd-fonts/Anka%3ACoder/), [Anka/Coder Condensed](../../nerd-fonts/Anka%3ACoder%20Condensed/), [AudioLink Mono](../../nerd-fonts/AudioLink%20Mono/), and [Charlie Display](../../nerd-fonts/Charlie%20Display/) for the UI font. Without them, the editor falls back to Courier New or the system monospace font.
 
-Copy your `settings.json` and `keybindings.json` into a dotfiles repo, then symlink them back:
+## Installation
 
-```bash
-# Example on macOS/Linux
-CWD=$(pwd)
-rm ~/Library/Application\ Support/Code/User/keybindings.json
-rm ~/Library/Application\ Support/Code/User/settings.json
-ln -s $CWD/settings.json ~/Library/Application\ Support/Code/User/settings.json
-ln -s $CWD/keybindings.json ~/Library/Application\ Support/Code/User/keybindings.json
-```
+The profile is the quickest route and brings its own extensions.
 
-This way your config is version-controlled and shareable.
+1. Run Profiles: Import Profile... from the Command Palette (Cmd+Shift+P).
+2. Select [DefaultVSCodeDarkProfile.code-profile](./DefaultVSCodeDarkProfile.code-profile) and confirm the import.
+
+Alternatively, the `configs` step of [initial-install](../../initial-install/) backs up any existing files, copies `settings.json` and `keybindings.json` into `~/Library/Application Support/Code/User/`, and runs `code --install-extension` for every line of `extensions.txt`.
+
+## Notes
+
+The 23 entries in `extensions.txt` do not cover every extension that `settings.json` relies on. Prettier (`esbenp.prettier-vscode`), rust-analyzer (`rust-lang.rust-analyzer`), Code Spell Checker (`streetsidesoftware.code-spell-checker`), Custom UI Style (`subframe7536.custom-ui-style`), the PostgreSQL client used as the SQL formatter (`cweijan.vscode-postgresql-client2`), and the Bluloco Dark theme (`uloco.theme-bluloco-dark`) are all missing, so they have to be installed from the profile or by hand. The list is regenerated by `install-all-macos.sh --snapshot`, which overwrites it with the output of `code --list-extensions`.
+
+Both the profile and `settings.json` set `window.newWindowProfile` to `Default`, so new windows open in VS Code's Default profile rather than in an imported one unless that setting is changed.
+
+To back up a running setup by hand, copy `settings.json`, `keybindings.json`, and the `snippets/` folder from `~/Library/Application Support/Code/User/` (or `%APPDATA%\Code\User\` on Windows and `~/.config/Code/User/` on Linux), and save the extension list with `code --list-extensions > extensions.txt`. Keeping those files in a git repository and symlinking them back into the user folder puts the configuration under version control.
