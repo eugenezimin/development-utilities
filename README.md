@@ -14,7 +14,7 @@ This repository collects the scripts, application settings, fonts and icons I us
 
 ### Application configs
 
-These four folders live under [application-configs](./application-configs/).
+These five folders live under [application-configs](./application-configs/).
 
 | Folder | What it is |
 |---|---|
@@ -22,6 +22,7 @@ These four folders live under [application-configs](./application-configs/).
 | [vscode-configuration-dark](./application-configs/vscode-configuration-dark/) | A dark VS Code profile, the matching `settings.json` and `keybindings.json`, and the extension list that the installer reads |
 | [draw-io-config](./application-configs/draw-io-config/) | A minimal Draw.io Desktop configuration that sets default shape and connector styles |
 | [draw-io-palette](./application-configs/draw-io-palette/) | The "evolution" Draw.io palette, which combines default styles, two color schemes and preset swatches with a shape library and a preview diagram |
+| [better-mouse](./application-configs/better-mouse/) | A BetterMouse settings export with button, scroll and per-app mappings for Logitech mice and remaps for the Glove80 keyboards, loaded from BetterMouse's Setting tab |
 
 ### Maintenance tools
 
